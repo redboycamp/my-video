@@ -9,13 +9,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   render-video:
     runs-on: ubuntu-latest
-    env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,58 +26,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Render Remotion Video (Attempt 1)
-        id: render1
-        continue-on-error: true
+      - name: Render Remotion Video
         run: |
           mkdir -p out
-          npx remotion render src/index.ts Main out/video.mp4 2> error.log
-
-      - name: Self-Healing AI Fix (If Render Failed)
-        if: steps.render1.outcome == 'failure' && env.ANTHROPIC_API_KEY != ''
-        run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const errorLog = fs.readFileSync("error.log", "utf8").slice(-2500);
-            function getAllFiles(dir) {
-              let results = [];
-              for (const file of fs.readdirSync(dir)) {
-                const full = path.join(dir, file);
-                if (fs.statSync(full).isDirectory()) results = results.concat(getAllFiles(full));
-                else if (full.endsWith(".tsx") || full.endsWith(".ts")) results.push(full);
-              }
-              return results;
-            }
-            const files = getAllFiles("src");
-            const codeBundle = files.map(f => `--- FILE: ${f} ---\n` + fs.readFileSync(f, "utf8")).join("\n\n");
-            fetch("https://anthropic.com", {
-              method: "POST",
-              headers: {
-                "x-api-key": process.env.ANTHROPIC_API_KEY,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json"
-              },
-              body: JSON.stringify({
-                model: "claude-sonnet-4-6",
-                max_tokens: 8000,
-                messages: [{
-                  role: "user",
-                  content: `Fix this Remotion build error. Return ONLY valid JSON mapping file paths (e.g. "src/Root.tsx") to their complete corrected file content. No markdown.\n\nERROR:\n${errorLog}\n\nCODE:\n${codeBundle}`
-                }]
-              })
-            }).then(r => r.json()).then(data => {
-              const fixes = JSON.parse(data.content[0].text.replace(/```json|```/g, "").trim());
-              for (const [filepath, content] of Object.entries(fixes)) {
-                fs.mkdirSync(path.dirname(filepath), { recursive: true });
-                fs.writeFileSync(filepath, content);
-              }
-            });
-          '
-
-      - name: Render Remotion Video (Attempt 2 after AI Fix)
-        if: steps.render1.outcome == 'failure'
-        run: npx remotion render src/index.ts Main out/video.mp4
+          npx remotion render src/index.ts Main out/video.mp4
 
       - name: Upload Rendered MP4
         uses: actions/upload-artifact@v4
@@ -87,5 +37,3 @@ jobs:
           name: video-final-mp4
           path: out/video.mp4
           retention-days: 7
-
-          
