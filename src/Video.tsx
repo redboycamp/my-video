@@ -7,6 +7,7 @@ import { SCENE04_FRAMES, Scene04Fall } from "./scenes/Scene04Fall";
 import { SCENE05_FRAMES, Scene05Drinks } from "./scenes/Scene05Drinks";
 import { SCENE06_FRAMES, Scene06Angle } from "./scenes/Scene06Angle";
 import { SCENE07_FRAMES, Scene07Miami } from "./scenes/Scene07Miami";
+import { SCENE08_FRAMES, Scene08Found } from "./scenes/Scene08Found";
 
 // Voz real de ElevenLabs (Liam, Eleven v4), 42,19 s, en public/.
 const VOICE = "ElevenLabs_2026-12-30T18_36_22_Liam - Viral Short-Form Storyteller_eleven_v4.mp3";
@@ -20,6 +21,7 @@ const SCENES = [
   { Scene: Scene05Drinks, frames: SCENE05_FRAMES },
   { Scene: Scene06Angle, frames: SCENE06_FRAMES },
   { Scene: Scene07Miami, frames: SCENE07_FRAMES },
+  { Scene: Scene08Found, frames: SCENE08_FRAMES },
 ];
 
 export const TOTAL_FRAMES = SCENES.reduce((sum, s) => sum + s.frames, 0);
