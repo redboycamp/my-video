@@ -1,15 +1,14 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, getStaticFiles, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { Scene01Shot } from "./scenes/Scene01Shot";
 
-// Usa la voz real si está en public/; si no, la pista en silencio generada.
-const voice = () =>
-  getStaticFiles().some((f) => f.name === "narracion.mp3") ? "narracion.mp3" : "narracion.wav";
+// Voz real de ElevenLabs (Liam, Eleven v4), 42,19 s, en public/.
+const VOICE = "ElevenLabs_2026-12-30T18_36_22_Liam - Viral Short-Form Storyteller_eleven_v4.mp3";
 
 // Inicio de cada escena en frames: Math.round(ms * 0.03).
 export const Video: React.FC = () => (
   <AbsoluteFill style={{ backgroundColor: "#050816" }}>
-    <Audio src={staticFile(voice())} />
+    <Audio src={staticFile(VOICE)} />
 
     <Sequence from={0} durationInFrames={143}>
       <Scene01Shot />

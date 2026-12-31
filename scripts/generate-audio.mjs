@@ -1,5 +1,4 @@
-// Genera los .wav que usa el video: efectos sintetizados y una pista de voz en silencio.
-// Si existe public/narracion.mp3, el video usa esa voz en lugar del silencio.
+// Genera los efectos .wav que usa el video. La voz real ya está en public/ y no se toca aquí.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const SR = 44100;
@@ -42,9 +41,6 @@ const save = (path, x, peak) => {
 
 mkdirSync("public/sfx", { recursive: true });
 
-// Voz: silencio de la duración exacta (1266 frames a 30 fps).
-save("public/narracion.wav", make(1266 / 30, () => 0), 0);
-
 const low = smooth(make(0.7, noise), 30);
 save("public/sfx/gunshot.wav", make(0.7, (s, i) => noise() * Math.exp(-s * 28) + low[i] * Math.exp(-s * 6) * 2.5 + sin(70, s) * Math.exp(-s * 12) * 1.5), 0.9);
 
@@ -63,4 +59,4 @@ for (let n = 0; n < 14; n++) {
 }
 save("public/sfx/party.wav", party, 0.6);
 
-console.log("Audio generado en public/");
+console.log("Efectos generados en public/sfx/");
