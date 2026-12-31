@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { SCENE01_FRAMES, Scene01Shot } from "./scenes/Scene01Shot";
 import { SCENE02_FRAMES, Scene02Forget } from "./scenes/Scene02Forget";
 import { SCENE03_FRAMES, Scene03Rise } from "./scenes/Scene03Rise";
+import { SCENE04_FRAMES, Scene04Fall } from "./scenes/Scene04Fall";
 
 // Voz real de ElevenLabs (Liam, Eleven v4), 42,19 s, en public/.
 const VOICE = "ElevenLabs_2026-12-30T18_36_22_Liam - Viral Short-Form Storyteller_eleven_v4.mp3";
@@ -12,6 +13,7 @@ const SCENES = [
   { Scene: Scene01Shot, frames: SCENE01_FRAMES },
   { Scene: Scene02Forget, frames: SCENE02_FRAMES },
   { Scene: Scene03Rise, frames: SCENE03_FRAMES },
+  { Scene: Scene04Fall, frames: SCENE04_FRAMES },
 ];
 
 export const TOTAL_FRAMES = SCENES.reduce((sum, s) => sum + s.frames, 0);
