@@ -5,7 +5,7 @@ import { OUTLINE, Person } from "./Person";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-const Limb: React.FC<{ d: string; color: string; width?: number }> = ({ d, color, width = 54 }) => (
+export const Limb: React.FC<{ d: string; color: string; width?: number }> = ({ d, color, width = 54 }) => (
   <g fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} stroke={OUTLINE} strokeWidth={width + 20} />
     <path d={d} stroke={color} strokeWidth={width} />
@@ -13,7 +13,7 @@ const Limb: React.FC<{ d: string; color: string; width?: number }> = ({ d, color
 );
 
 // Piernas bajo el torso de Person (los pies quedan en y = 760).
-const Legs: React.FC = () => (
+export const Legs: React.FC = () => (
   <g>
     {[-1, 1].map((s) => (
       <g key={s}>
