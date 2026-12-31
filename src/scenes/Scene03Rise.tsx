@@ -1,104 +1,161 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, Sequence, interpolate, random, useCurrentFrame } from "remotion";
+import { Bullet } from "../components/Bullet";
 import { range } from "../components/camera";
-import { OUTLINE } from "../components/Person";
+import { ESB_HEIGHT, EmpireState } from "../components/EmpireState";
+import { Fireworks } from "../components/Fireworks";
 import { SceneDefs } from "../components/SceneDefs";
+import { Skyline } from "../components/Sky";
 
-// "A 9 millimeter can climb about 4,000 feet. That's almost three Empire State Buildings!" (8,16 s a 13,63 s).
+// "A 9 millimeter can climb about 4,000 feet. That's almost three Empire State Buildings!" (8,00 s a 13,47 s).
 export const SCENE03_FRAMES = 164;
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-const BX = 380; // columna de la bala
-const GROUND = 1800; // la bala sale desde abajo
-const TOP = 540; // su punta queda justo debajo de la cima de la pila
-const STACK_X = 800;
-const TIER = 550; // cada torre: 3 × 550 px, como 3 Empire State
-const FEET_1000 = 379; // 1 000 pies a esta escala
-
-// Torre tipo Empire State: base ancha, escalonada y con aguja.
-const Tower: React.FC<{ base: number; seed: string }> = ({ base, seed }) => {
-  const h = TIER;
-  const w = 220;
-  const x = STACK_X;
-  const lit = range(40).filter((i) => random(`${seed}${i}`) > 0.4);
-  return (
-    <g stroke={OUTLINE} strokeWidth={8} strokeLinejoin="round">
-      <rect x={x - w / 2} y={base - h * 0.62} width={w} height={h * 0.62} fill="#6c6aa8" />
-      <rect x={x - w * 0.32} y={base - h * 0.84} width={w * 0.64} height={h * 0.22} fill="#7d7bb8" />
-      <rect x={x - w * 0.14} y={base - h * 0.9} width={w * 0.28} height={h * 0.06} fill="#8d8bc6" />
-      <path d={`M${x - 10} ${base - h * 0.9} L${x} ${base - h * 0.98} L${x + 10} ${base - h * 0.9} Z`} fill="#c9c4e8" />
-      {lit.map((i) => (
-        <rect key={i} x={x - w / 2 + 18 + (i % 5) * 38} y={base - h * 0.6 + 14 + Math.floor(i / 5) * 40} width={14} height={20} fill="#ffd27a" stroke="none" />
-      ))}
-    </g>
-  );
-};
-
-// La bala vista de frente: punta arriba, latón brillante.
-const Bullet: React.FC<{ x: number; y: number; t: number }> = ({ x, y, t }) => (
-  <g transform={`translate(${x} ${y}) rotate(${Math.sin(t / 5) * 1.5}) scale(0.62)`} stroke={OUTLINE} strokeWidth={14} strokeLinejoin="round">
-    <path d="M-120 260V-40Q-116 -260 0 -340Q116 -260 120 -40V260Z" fill="url(#brassC)" />
-    <path d="M-120 225H120V270H-120Z" fill="#8a5018" stroke="none" />
-    <path d="M-70 30V-60Q-64 -190 -14 -262" fill="none" stroke="#fff6d8" strokeWidth={20} strokeLinecap="round" />
-  </g>
-);
+const REVEAL = 90; // la cámara se aleja justo antes de "That's almost three..." (11,23 s)
+const DROPS = [97, 113, 129]; // cae una torre por golpe
+const CROWNS = ["#ff7fa8", "#6fe0d0", "#ffc94d"];
+const APEX = 2250; // centro de la bala: su punta llega a 4 000 pies, algo bajo las 3 torres (4 362)
 
 export const Scene03Rise: React.FC = () => {
   const t = useCurrentFrame();
-  const rise = interpolate(t, [0, 150], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) });
-  const hover = t > 150 ? Math.sin((t - 150) / 4) * 3 : 0;
-  const y = interpolate(rise, [0, 1], [GROUND, TOP]) + hover;
-  const bx = BX + Math.sin(t / 6) * 5;
+  const climb = interpolate(t, [0, 150], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) });
+  const alt = 150 + (APEX - 150) * climb + Math.sin(t / 5) * 4;
+  const pull = interpolate(t, [REVEAL, REVEAL + 20], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+
+  // Cámara: primero pegada a la bala, luego un plano completo desde el suelo.
+  const zoom = 1 - pull * 0.42;
+  const baseY = interpolate(pull, [0, 1], [Math.max(1760, 1000 + alt), 1800]);
+  const sx = (wx: number) => 540 + wx * zoom;
+  const sy = (a: number) => baseY - a * zoom;
+  const bulletX = -240 * pull + Math.sin(t / 7) * 10;
+  const bx = sx(bulletX);
+  const by = sy(alt);
+  const bulletScale = 0.72 - pull * 0.32;
+
+  const shake = DROPS.reduce((sum, d) => {
+    const k = t - (d + 9);
+    return sum + (k >= 0 && k < 10 ? (10 - k) * 3 : 0);
+  }, t < 8 ? (8 - t) * 2 : 0);
+  const dx = (random(`e${t}`) - 0.5) * shake;
+  const dy = (random(`f${t}`) - 0.5) * shake;
+  const reach = interpolate(t, [144, 154], [0, 1], clamp);
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#03051c" }}>
       <svg width={1080} height={1920} viewBox="0 0 1080 1920">
         <SceneDefs />
         <defs>
-          <linearGradient id="nightC" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="climbSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#020314" />
-            <stop offset="0.55" stopColor="#1a1f6e" />
-            <stop offset="1" stopColor="#6a3d8f" />
+            <stop offset="0.55" stopColor="#1a2270" />
+            <stop offset="0.85" stopColor="#4a3491" />
+            <stop offset="1" stopColor="#c8679c" />
           </linearGradient>
-          <linearGradient id="brassC" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#7a4312" />
-            <stop offset="0.35" stopColor="#ffd97a" />
-            <stop offset="0.6" stopColor="#e9a23b" />
-            <stop offset="1" stopColor="#6b3810" />
-          </linearGradient>
+          <radialGradient id="puff">
+            <stop offset="0" stopColor="#d9ccff" stopOpacity="0.75" />
+            <stop offset="0.6" stopColor="#a794e0" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#8a78c8" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        <rect width={1080} height={1920} fill="url(#nightC)" />
-        {range(160).map((i) => (
-          <circle
-            key={i}
-            cx={random(`s3x${i}`) * 1080}
-            cy={(random(`s3y${i}`) * 1920 + t * (2 + random(`s3v${i}`) * 5)) % 1920}
-            r={1 + random(`s3r${i}`) * 2.2}
-            fill="#fff"
-            opacity={0.35 + 0.5 * Math.abs(Math.sin(t / 9 + i))}
-          />
-        ))}
+        <rect width={1080} height={1920} fill="url(#climbSky)" />
+        <g transform={`translate(${dx} ${dy})`}>
+          {range(170).map((i) => (
+            <circle
+              key={i}
+              cx={random(`s3x${i}`) * 1080}
+              cy={(random(`s3y${i}`) * 1920 + alt * (0.12 + random(`s3v${i}`) * 0.2)) % 1920}
+              r={1 + random(`s3r${i}`) * 2.4}
+              fill="#fff"
+              opacity={0.3 + 0.5 * Math.abs(Math.sin(t / 9 + i))}
+            />
+          ))}
+          <circle cx={900} cy={190 + alt * 0.03} r={160} fill="url(#puff)" />
+          <circle cx={900} cy={190 + alt * 0.03} r={64} fill="#fff1c9" />
+          <circle cx={878} cy={172 + alt * 0.03} r={14} fill="#e8d5a4" />
 
-        {/* escala de altura: cada marca es 1 000 pies */}
-        {[1, 2, 3, 4].map((k) => (
-          <path key={k} d={`M${STACK_X - 160} ${1900 - FEET_1000 * k}H${STACK_X - 110}`} stroke="#ffe9a8" strokeWidth={6} strokeLinecap="round" />
-        ))}
+          {/* fuegos artificiales a media altura */}
+          <g transform={`translate(${sx(0)} ${sy(850)}) scale(${zoom}) translate(-540 -400)`}>
+            <Sequence from={-20} layout="none">
+              <Fireworks />
+            </Sequence>
+          </g>
 
-        {/* pila de tres Empire State */}
-        <Tower base={1900} seed="a" />
-        <Tower base={1350} seed="b" />
-        <Tower base={800} seed="c" />
+          {/* Miami: dos capas de ciudad y la calle */}
+          <g transform={`translate(${sx(0)} ${sy(0)}) scale(${zoom * 3.3} ${zoom * 1.7}) translate(-556 -1195)`} opacity={0.6}>
+            <Skyline />
+          </g>
+          <g transform={`translate(${sx(150)} ${sy(-20)}) scale(${-zoom * 3.1} ${zoom * 1.05}) translate(-556 -1195)`}>
+            <Skyline />
+          </g>
+          <rect x={-40} y={sy(0)} width={1160} height={Math.max(0, 1980 - sy(0))} fill="#1d1a52" />
+          {range(16).map((i) => (
+            <circle key={i} cx={i * 74} cy={sy(0) + 8} r={9} fill="#ffd27a" filter="url(#blur8)" />
+          ))}
 
-        {/* suelo de la calle */}
-        <rect x={-20} y={1840} width={1120} height={100} fill="#2a1d4a" />
-        {range(9).map((i) => (
-          <circle key={i} cx={60 + i * 120} cy={1840} r={10} fill="#ffd27a" filter="url(#blur8)" />
-        ))}
+          {/* las tres torres apiladas */}
+          {DROPS.map((drop, i) => {
+            if (t < drop) return null;
+            const fall = interpolate(t, [drop, drop + 9], [1, 0], { ...clamp, easing: Easing.in(Easing.quad) });
+            const k = t - (drop + 9);
+            const squash = k >= 0 && k < 12 ? Math.sin((k / 12) * Math.PI) * 0.08 : 0;
+            return (
+              <g key={i} transform={`translate(${sx(190)} ${sy(i * ESB_HEIGHT + fall * 2400)}) scale(${zoom * (1 + squash)} ${zoom * (1 - squash)})`}>
+                <EmpireState crown={CROWNS[i]} seed={`esb${i}`} />
+                {k >= 0 && k < 16
+                  ? range(14).map((p) => (
+                      <circle
+                        key={p}
+                        cx={(p / 13 - 0.5) * (520 + k * 26)}
+                        cy={-random(`d${i}${p}`) * k * 6}
+                        r={28 + k * 3}
+                        fill="url(#puff)"
+                        opacity={1 - k / 16}
+                      />
+                    ))
+                  : null}
+              </g>
+            );
+          })}
 
-        {/* estela de humo y fuego bajo la bala */}
-        <path d={`M${bx} ${y + 170}L${bx} ${y + 900}`} stroke="#ffb347" strokeWidth={26} strokeLinecap="round" filter="url(#blur8)" opacity={0.7} />
-        <path d={`M${bx} ${y + 170}L${bx} ${y + 700}`} stroke="#fff3c4" strokeWidth={6} strokeLinecap="round" />
-        <Bullet x={bx} y={y} t={t} />
+          {/* nubes que la bala atraviesa */}
+          {range(9).map((i) => {
+            const a = 520 + i * 250;
+            const x = sx((random(`cx${i}`) - 0.5) * 1500 + Math.sin(t / 30 + i) * 40);
+            const y = sy(a);
+            return (
+              <g key={i} transform={`translate(${x} ${y}) scale(${zoom})`} opacity={0.75 - pull * 0.45}>
+                <ellipse rx={300} ry={90} fill="url(#puff)" />
+                <ellipse cx={-90} cy={-40} rx={170} ry={90} fill="url(#puff)" />
+                <ellipse cx={100} cy={-28} rx={150} ry={75} fill="url(#puff)" />
+              </g>
+            );
+          })}
 
+          {/* altura alcanzada: línea de la punta de la bala a las torres */}
+          <path d={`M${bx + 70} ${by - 340 * bulletScale}h${(sx(190) - bx - 40) * reach}`} stroke="#fff3c4" strokeWidth={9} strokeDasharray="26 20" strokeLinecap="round" opacity={reach} />
+
+          {/* estela desde la calle */}
+          <path d={`M${bx} ${by + 180 * bulletScale}L${sx(bulletX * 0.3)} ${sy(0)}`} stroke="#ffb347" strokeWidth={24} filter="url(#blur8)" opacity={0.6} strokeLinecap="round" />
+          <path d={`M${bx} ${by + 180 * bulletScale}L${sx(bulletX * 0.3)} ${sy(0)}`} stroke="#fff3c4" strokeWidth={5} />
+
+          <g transform={`translate(${bx} ${by}) rotate(${Math.sin(t / 3) * 2}) scale(${bulletScale})`}>
+            <Bullet t={t} />
+          </g>
+
+          {/* líneas de velocidad mientras la cámara la sigue */}
+          {range(26).map((i) => (
+            <rect
+              key={i}
+              x={random(`lx${i}`) * 1080}
+              y={(random(`ly${i}`) * 1920 + t * (38 + random(`lv${i}`) * 30)) % 1920}
+              width={5}
+              height={60 + random(`lh${i}`) * 110}
+              rx={2.5}
+              fill="#cfe6ff"
+              opacity={0.3 * (1 - pull)}
+            />
+          ))}
+        </g>
         <rect width={1080} height={1920} fill="url(#vignette)" />
       </svg>
     </AbsoluteFill>
