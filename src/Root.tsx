@@ -6,10 +6,9 @@ export const Root: React.FC = () => (
   <Composition
     id="Main"
     component={Video}
-    durationInFrames={150}
+    durationInFrames={1266}
     fps={30}
     width={1080}
     height={1920}
-    defaultProps={{ title: "Prueba lista" }}
   />
 );
