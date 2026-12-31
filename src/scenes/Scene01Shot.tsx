@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { House } from "../components/House";
 import { NightSky } from "../components/NightSky";
 import { OUTLINE, Person } from "../components/Person";
@@ -129,15 +129,6 @@ export const Scene01Shot: React.FC = () => {
           )}
         </g>
       </svg>
-
-      <Audio src={staticFile("sfx/party.wav")} volume={0.22} />
-      <Audio src={staticFile("sfx/boom.wav")} volume={0.6} />
-      <Sequence from={12}>
-        <Audio src={staticFile("sfx/bell.wav")} volume={0.5} />
-      </Sequence>
-      <Sequence from={SHOT}>
-        <Audio src={staticFile("sfx/gunshot.wav")} volume={0.8} />
-      </Sequence>
     </AbsoluteFill>
   );
 };
