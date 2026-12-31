@@ -6,12 +6,13 @@ import { OUTLINE } from "./Person";
 // Reloj de calle que marca las 12 (sin números ni texto).
 export const StreetClock: React.FC<{ cam: number }> = ({ cam }) => {
   const frame = useCurrentFrame();
-  const x = 2.9;
+  // Dentro de la zona segura de Shorts (lejos de los botones laterales).
+  const x = 1.7;
   const z = 9;
   if (z - cam < 2) return null;
-  const k = F / (z - cam) / 100;
+  const k = (F / (z - cam) / 100) * 0.8;
   const [bx, by] = project([x, 0, z], cam);
-  const [cx, cy] = project([x, 4.3, z], cam);
+  const [cx, cy] = project([x, 5.6, z], cam);
   const minute = interpolate(frame, [0, 24], [-72, 0], { extrapolateRight: "clamp" });
   const ring = frame >= 24 ? Math.sin(frame * 2) * Math.max(0, 8 - (frame - 24) * 0.3) : 0;
   return (
@@ -36,12 +37,16 @@ export const StreetClock: React.FC<{ cam: number }> = ({ cam }) => {
 // Coche aparcado junto a la acera.
 export const ParkedCar: React.FC<{ s: number; z: number; color: string; cam: number }> = ({ s, z, color, cam }) => {
   if (z - cam < 1.5) return null;
-  const x = s * 3.1;
+  const solid = s > 0; // el amarillo va sobre el asfalto, con volumen
+  const x = solid ? 1.65 : s * 3.1; // costado visible
+  const far = x + 1.35;
+  const Q = (p: P3[]) => poly(p.map(([px, y, dz]): P3 => [px, y, z + dz]), cam);
   const at = (dz: number, y: number): P3 => [x, y, z + dz];
   const P = (p: [number, number][]) => poly(p.map(([dz, y]) => at(dz, y)), cam);
   const wheel = (dz: number, r: number): [number, number][] => range(18).map((i) => [dz + Math.cos((i / 18) * Math.PI * 2) * r, 0.36 + Math.sin((i / 18) * Math.PI * 2) * r]);
   return (
     <g stroke={OUTLINE} strokeWidth={3} strokeLinejoin="round">
+      <path d={Q([[x - 0.3, 0.02, -0.3], [solid ? far + 0.2 : x + 0.55, 0.02, -0.3], [solid ? far + 0.2 : x + 0.55, 0.02, 4.45], [x - 0.3, 0.02, 4.45]])} fill="#08041c" opacity={0.5} stroke="none" />
       <path d={P([[0.9, 1.05], [1.35, 1.65], [2.9, 1.65], [3.5, 1.05]])} fill={color} />
       <path d={P([[1.15, 1.1], [1.47, 1.52], [2.05, 1.52], [2.05, 1.1]])} fill="#bfe3ff" />
       <path d={P([[2.2, 1.1], [2.2, 1.52], [2.8, 1.52], [3.2, 1.1]])} fill="#bfe3ff" />
@@ -53,6 +58,23 @@ export const ParkedCar: React.FC<{ s: number; z: number; color: string; cam: num
         </g>
       ))}
       <path d={P([[0.03, 0.68], [0.04, 0.86], [0.28, 0.86], [0.28, 0.68]])} fill="#ff5a5f" />
+      {solid ? (
+        <g>
+          {/* techo, luneta, maletero y parte trasera */}
+          <path d={Q([[x, 1.65, 1.35], [far, 1.65, 1.35], [far, 1.65, 2.9], [x, 1.65, 2.9]])} fill="#ffe29a" />
+          <path d={Q([[x, 1.08, 0.9], [far, 1.08, 0.9], [far, 1.65, 1.35], [x, 1.65, 1.35]])} fill={color} />
+          <path d={Q([[x + 0.12, 1.14, 0.95], [far - 0.12, 1.14, 0.95], [far - 0.12, 1.56, 1.28], [x + 0.12, 1.56, 1.28]])} fill="#bfe3ff" />
+          <path d={Q([[x, 0.95, 0.05], [far, 0.95, 0.05], [far, 1.08, 0.9], [x, 1.08, 0.9]])} fill="#ffdc85" />
+          {[x, far - 0.3].map((w) => (
+            <path key={w} d={Q([[w, 0, 0.45], [w + 0.3, 0, 0.45], [w + 0.3, 0.45, 0.45], [w, 0.45, 0.45]])} fill="#15101f" />
+          ))}
+          <path d={Q([[x, 0.4, 0], [far, 0.4, 0], [far, 0.95, 0.05], [x, 0.95, 0.05]])} fill="#e8ab3c" />
+          {[x + 0.08, far - 0.4].map((w) => (
+            <path key={w} d={Q([[w, 0.68, 0], [w + 0.32, 0.68, 0], [w + 0.32, 0.86, 0.01], [w, 0.86, 0.01]])} fill="#ff5a5f" />
+          ))}
+          <path d={Q([[x + 0.45, 0.5, 0], [far - 0.45, 0.5, 0], [far - 0.45, 0.66, 0], [x + 0.45, 0.66, 0]])} fill="#fff8e1" />
+        </g>
+      ) : null}
     </g>
   );
 };

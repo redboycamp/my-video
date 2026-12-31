@@ -38,10 +38,13 @@ export const Ground: React.FC<{ cam: number }> = ({ cam }) => (
       if (z - cam < 2) return null;
       const [px, py] = project([x, 0.05, z], cam);
       return (
-        <g key={i} transform={`translate(${px} ${py}) scale(${F / (z - cam) / 100}) rotate(${random(`fc${i}`) * 40 - 20})`}>
-          <ellipse cy={7} rx={30} ry={7} fill="#000" opacity={0.35} />
-          <path d="M-20 -14H20L14 8H-14Z" fill={i % 2 ? "#e5484d" : "#2f80ed"} />
-          <ellipse cy={-14} rx={20} ry={5} fill="#fff" />
+        <g key={i} transform={`translate(${px} ${py}) scale(${F / (z - cam) / 100})`}>
+          {/* sombra de contacto, sin inclinar */}
+          <ellipse cx={6} cy={11} rx={34} ry={9} fill="#05021a" opacity={0.6} />
+          <g transform={`rotate(${i % 2 ? 24 : random(`fc${i}`) * 40 - 20})`}>
+            <path d="M-20 -14H20L14 8H-14Z" fill={i % 2 ? "#e5484d" : "#2f80ed"} />
+            <ellipse cy={-14} rx={20} ry={5} fill="#fff" />
+          </g>
         </g>
       );
     })}
