@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "remotion render src/index.ts Video out/video.mp4"
+    "build": "remotion render src/index.ts Main out/video.mp4",
+    "postinstall": "node scripts/generate-drop-sfx.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.250",

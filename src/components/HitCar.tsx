@@ -18,14 +18,14 @@ const Wheel: React.FC<{ x: number }> = ({ x }) => (
 );
 
 // Coche amarillo de perfil en primer plano. `hit`: frames desde el impacto (negativo = intacto).
-export const HitCar: React.FC<{ hit: number }> = ({ hit }) => {
+export const HitCar: React.FC<{ hit: number; shadow?: boolean }> = ({ hit, shadow = true }) => {
   const dent = interpolate(hit, [0, 3, 8], [0, 120, 92], clamp);
   const bounce = hit >= 0 && hit < 18 ? Math.sin(hit * 1.1) * (18 - hit) * 2.2 : 0;
   const alarm = hit >= 6 && Math.floor(hit / 4) % 2 === 0;
   const crack = interpolate(hit, [0, 5], [0, 1], clamp);
   return (
     <g stroke={OUTLINE} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round">
-      <ellipse cx={540} cy={1745} rx={520} ry={48} fill="#05031a" opacity={0.55} stroke="none" />
+      {shadow ? <ellipse cx={540} cy={1745} rx={520} ry={48} fill="#05031a" opacity={0.55} stroke="none" /> : null}
       <g transform={`translate(0 ${bounce})`}>
         {/* cabina y techo (se hunde) */}
         <path d={`M230 1370L335 1175Q350 1150 385 1150Q500 ${1150 + dent * 2} 640 1150H700Q735 1150 755 1175L880 1370Z`} fill="#ffd166" />
